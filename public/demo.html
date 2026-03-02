@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebSecScope Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f7fb;
+        color: #162033;
+      }
+      .wrap {
+        max-width: 960px;
+        margin: 48px auto;
+        padding: 0 20px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #dbe2ee;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 10px 30px rgba(11, 21, 44, 0.07);
+      }
+      h1 {
+        margin: 0 0 8px;
+      }
+      p {
+        line-height: 1.5;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 20px 0;
+      }
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        cursor: pointer;
+        color: #fff;
+        background: #0b5fff;
+        font-weight: 600;
+      }
+      button.alt {
+        background: #05603a;
+      }
+      button.warn {
+        background: #9a3412;
+      }
+      .log {
+        margin-top: 18px;
+        padding: 12px;
+        background: #111827;
+        color: #f9fafb;
+        border-radius: 10px;
+        min-height: 130px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+          "Courier New", monospace;
+        font-size: 12px;
+        overflow: auto;
+      }
+      code {
+        background: #eef2f8;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>WebSecScope Demo</h1>
+        <p>
+          This page loads <code>/websecscope.js</code> and provides controlled actions to test DOM tampering and
+          sensitive payload detection.
+        </p>
+        <div class="controls">
+          <button id="domTamper">Trigger DOM Tamper (append DIV)</button>
+          <button id="fetchSensitive" class="alt">Trigger Sensitive Fetch</button>
+          <button id="xhrSensitive" class="warn">Trigger Sensitive XHR</button>
+        </div>
+        <p>
+          Expected: any suspicious action activates the WebSecScope overlay and locks further DOM mutation APIs.
+        </p>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <script src="/websecscope.js"></script>
+    <script>
+      const logBox = document.getElementById("log");
+      const log = (message) => {
+        const stamp = new Date().toISOString();
+        logBox.textContent += `[${stamp}] ${message}\n`;
+        logBox.scrollTop = logBox.scrollHeight;
+      };
+
+      document.getElementById("domTamper").addEventListener("click", () => {
+        log("Appending new DIV to body (should trigger DOM tampering detection)");
+        const injected = document.createElement("div");
+        injected.textContent = "Injected test node";
+        injected.style.display = "none";
+        document.body.appendChild(injected);
+      });
+
+      document.getElementById("fetchSensitive").addEventListener("click", async () => {
+        log("Sending fetch() with sensitive payload keyword");
+        try {
+          await fetch("/demo-endpoint", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: "demo", token: "abc123" }),
+          });
+        } catch (err) {
+          log(`Fetch failed (expected for local demo endpoint): ${err}`);
+        }
+      });
+
+      document.getElementById("xhrSensitive").addEventListener("click", () => {
+        log("Sending XHR with sensitive payload keyword");
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", "/demo-xhr-endpoint");
+          xhr.send("password=test123");
+        } catch (err) {
+          log(`XHR failed (acceptable in demo): ${err}`);
+        }
+      });
+    </script>
+  </body>
+</html>

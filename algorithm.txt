@@ -1,0 +1,35 @@
+WebSecScope Monitoring Algorithm
+
+1. Initialization
+- On script load, check global flag `window.__websecscope_dom_loaded__`.
+- If already loaded, exit.
+- Else set loaded flag and continue.
+
+2. DOM Monitoring Setup
+- Wait for DOM readiness.
+- Start a `MutationObserver` on `document.body` after a 500ms delay.
+- Observe with `{ childList: true, subtree: true }`.
+
+3. Mutation Evaluation
+- Ignore mutations targeting the internal overlay element.
+- For added/removed element nodes:
+  - If tag is not in trusted list `[SCRIPT, STYLE, LINK, META]`, mark suspicious.
+  - If node id starts with `crx_` or class contains `extension`, mark suspicious.
+
+4. Network Monitoring Setup
+- Wrap `window.fetch` and `XMLHttpRequest.prototype.send`.
+- On each outbound payload body, check for sensitive keywords:
+  `password, token, secret, auth, authorization, bearer, cookie`.
+- If found, mark suspicious.
+
+5. Suspicious Event Response (one-time trigger)
+- If not already triggered:
+  - Set `window.__websecscope_dom_triggered__ = true`.
+  - Show full-screen warning overlay.
+  - Disable page interaction (`pointer-events: none`, `user-select: none`).
+  - Lock DOM by overriding mutation-related DOM APIs to throw errors.
+  - Attempt to freeze `document`, `document.body`, and `document.head`.
+
+6. Locked State
+- Additional DOM mutation attempts are blocked.
+- Security overlay remains visible to indicate detected tampering or suspicious exfiltration patterns.
